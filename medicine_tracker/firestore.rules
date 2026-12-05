@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Профіль користувача: доступний лише власнику (NFR: доступ до даних
+    // мають лише користувач і підключені ним родичі; доступ родичів додається в US-006/US-008).
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+
+      // Створення профілю під час реєстрації: роль ще не вибрано, згода записана серверним часом.
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['email', 'role', 'consentAcceptedAt', 'createdAt'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == null
+        && request.resource.data.consentAcceptedAt == request.time
+        && request.resource.data.createdAt == request.time;
+
+      // Роль можна вибрати один раз; інші поля змінювати не можна.
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && resource.data.role == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        && request.resource.data.role in ['patient', 'caregiver'];
+    }
+
+    // Усе інше заборонено, доки для цього немає окремих правил.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
