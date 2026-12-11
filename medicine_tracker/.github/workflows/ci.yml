@@ -1,0 +1,76 @@
+name: CI – Flutter tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.44.4"
+  MIN_COVERAGE: "60"
+
+jobs:
+  test:
+    name: Analyze, test and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect Flutter project directory
+        id: project
+        shell: bash
+        run: |
+          if [ -f pubspec.yaml ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          elif [ -f medicine_tracker/pubspec.yaml ]; then
+            echo "dir=medicine_tracker" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::pubspec.yaml not found in the repository root"
+            exit 1
+          fi
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: flutter pub get
+
+      - name: Static analysis
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: flutter analyze
+
+      - name: Run tests with coverage
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: flutter test --coverage
+
+      - name: Enforce coverage threshold
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: >-
+          python3 "$GITHUB_WORKSPACE/.github/scripts/check_coverage.py"
+          coverage/lcov.info "$MIN_COVERAGE"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: ${{ steps.project.outputs.dir }}/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 7
