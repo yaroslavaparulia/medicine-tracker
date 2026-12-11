@@ -23,7 +23,9 @@ class AuthValidators {
 
   static String? password(String? value) {
     final text = value ?? '';
-    if (text.isEmpty) {
+    // Пробіли не є змістовним паролем: перевіряємо не лише довжину, а й те,
+    // що рядок містить хоч один непробільний символ (дефект, знайдений тестом).
+    if (text.trim().isEmpty) {
       return 'Введіть пароль';
     }
     if (text.length < minPasswordLength) {
