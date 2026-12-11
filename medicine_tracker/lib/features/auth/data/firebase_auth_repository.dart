@@ -1,8 +1,25 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../domain/user_role.dart';
 import 'auth_repository.dart';
+
+/// Відповідність кодів помилок Firebase (Authentication та Firestore)
+/// причинам [AuthFailure]. Новий код додається рядком у таблицю, без зміни функції.
+const Map<String, AuthFailure> _firebaseErrorCodes = {
+  'email-already-in-use': AuthFailure.emailAlreadyInUse,
+  'invalid-email': AuthFailure.invalidEmail,
+  'weak-password': AuthFailure.weakPassword,
+  'user-not-found': AuthFailure.wrongCredentials,
+  'wrong-password': AuthFailure.wrongCredentials,
+  'invalid-credential': AuthFailure.wrongCredentials,
+  'user-disabled': AuthFailure.userDisabled,
+  'too-many-requests': AuthFailure.tooManyRequests,
+  'network-request-failed': AuthFailure.network,
+  'unavailable': AuthFailure.network,
+  'deadline-exceeded': AuthFailure.network,
+};
 
 /// Реалізація [AuthRepository] на Firebase Authentication та Cloud Firestore.
 ///
@@ -20,12 +37,30 @@ class FirebaseAuthRepository implements AuthRepository {
   DocumentReference<Map<String, dynamic>> _userDoc(String uid) =>
       _firestore.collection(_usersCollection).doc(uid);
 
+  /// Перетворює код помилки Firebase на [AuthFailure]; невідомий код дає
+  /// [AuthFailure.unknown].
+  @visibleForTesting
+  static AuthFailure mapFirebaseErrorCode(String code) =>
+      _firebaseErrorCodes[code] ?? AuthFailure.unknown;
+
   @override
   Future<void> register({
     required String email,
     required String password,
     required bool consentAccepted,
   }) async {
+    _ensureConsent(consentAccepted);
+    final user = await _createAccount(email, password);
+    try {
+      await _createUserProfile(user);
+    } on AuthException {
+      // Профіль не створено: відкочуємо акаунт, щоб не лишати «напівреєстрацію».
+      await _deleteQuietly(user);
+      rethrow;
+    }
+  }
+
+  void _ensureConsent(bool consentAccepted) {
     if (!consentAccepted) {
       throw ArgumentError.value(
         consentAccepted,
@@ -33,9 +68,11 @@ class FirebaseAuthRepository implements AuthRepository {
         'Згода на обробку даних обов’язкова',
       );
     }
+  }
 
+  Future<User> _createAccount(String email, String password) async {
     final credential = await _guard(
-      () => _auth.createUserWithEmailAndPassword(
+          () => _auth.createUserWithEmailAndPassword(
         email: email.trim(),
         password: password,
       ),
@@ -44,25 +81,24 @@ class FirebaseAuthRepository implements AuthRepository {
     if (user == null) {
       throw const AuthException(AuthFailure.unknown);
     }
+    return user;
+  }
 
-    try {
-      await _userDoc(user.uid).set({
+  Future<void> _createUserProfile(User user) {
+    return _guard(
+          () => _userDoc(user.uid).set({
         'email': user.email,
         'role': null,
         'consentAcceptedAt': FieldValue.serverTimestamp(),
         'createdAt': FieldValue.serverTimestamp(),
-      });
-    } on FirebaseException {
-      // Профіль не створено: відкочуємо акаунт, щоб не лишати «напівреєстрацію».
-      await _deleteQuietly(user);
-      throw const AuthException(AuthFailure.unknown);
-    }
+      }),
+    );
   }
 
   @override
   Future<void> signIn({required String email, required String password}) {
     return _guard(
-      () => _auth.signInWithEmailAndPassword(
+          () => _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       ),
@@ -80,7 +116,7 @@ class FirebaseAuthRepository implements AuthRepository {
     if (user == null) {
       return null;
     }
-    final snapshot = await _userDoc(user.uid).get();
+    final snapshot = await _guard(() => _userDoc(user.uid).get());
     return UserRole.fromName(snapshot.data()?['role'] as String?);
   }
 
@@ -90,18 +126,19 @@ class FirebaseAuthRepository implements AuthRepository {
     if (user == null) {
       throw const AuthException(AuthFailure.notSignedIn);
     }
-    await _userDoc(user.uid).update({'role': role.name});
+    await _guard(() => _userDoc(user.uid).update({'role': role.name}));
   }
 
   @override
   Future<void> signOut() => _auth.signOut();
 
-  /// Виконує дію й перетворює [FirebaseAuthException] на [AuthException].
+  /// Виконує дію й перетворює будь-яку [FirebaseException] (Auth або Firestore)
+  /// на [AuthException], яку вміє показати інтерфейс.
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
-    } on FirebaseAuthException catch (error) {
-      throw AuthException(_mapCode(error.code));
+    } on FirebaseException catch (error) {
+      throw AuthException(mapFirebaseErrorCode(error.code));
     }
   }
 
@@ -110,29 +147,6 @@ class FirebaseAuthRepository implements AuthRepository {
       await user.delete();
     } on FirebaseAuthException {
       // Нічого не робимо: користувач побачить загальну помилку й спробує ще раз.
-    }
-  }
-
-  static AuthFailure _mapCode(String code) {
-    switch (code) {
-      case 'email-already-in-use':
-        return AuthFailure.emailAlreadyInUse;
-      case 'invalid-email':
-        return AuthFailure.invalidEmail;
-      case 'weak-password':
-        return AuthFailure.weakPassword;
-      case 'user-not-found':
-      case 'wrong-password':
-      case 'invalid-credential':
-        return AuthFailure.wrongCredentials;
-      case 'user-disabled':
-        return AuthFailure.userDisabled;
-      case 'too-many-requests':
-        return AuthFailure.tooManyRequests;
-      case 'network-request-failed':
-        return AuthFailure.network;
-      default:
-        return AuthFailure.unknown;
     }
   }
 }

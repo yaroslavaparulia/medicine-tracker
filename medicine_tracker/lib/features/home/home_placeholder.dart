@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/navigation.dart';
 import '../auth/data/auth_repository.dart';
 import '../auth/domain/user_role.dart';
 import '../auth/presentation/login_screen.dart';
@@ -14,11 +15,7 @@ class HomePlaceholder extends StatelessWidget {
   Future<void> _signOut(BuildContext context) async {
     await repository.signOut();
     if (!context.mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => LoginScreen(repository: repository),
-      ),
-    );
+    replaceScreen(context, LoginScreen(repository: repository));
   }
 
   @override

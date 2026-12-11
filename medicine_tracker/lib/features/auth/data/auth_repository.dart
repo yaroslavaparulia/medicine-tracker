@@ -1,41 +1,30 @@
+import '../domain/auth_validators.dart';
 import '../domain/user_role.dart';
 
 /// Причини, з яких операція автентифікації могла не виконатися.
+///
+/// Текст для користувача зберігається разом із причиною: нова причина
+/// додається одним елементом переліку, без зміни інших місць коду.
 enum AuthFailure {
-  emailAlreadyInUse,
-  invalidEmail,
-  weakPassword,
-  wrongCredentials,
-  userDisabled,
-  tooManyRequests,
-  network,
-  notSignedIn,
-  unknown;
+  emailAlreadyInUse('Акаунт з такою адресою вже існує'),
+  invalidEmail('Некоректна адреса електронної пошти'),
+  // Довжина береться з AuthValidators, щоб підказка й валідатор не різнилися.
+  weakPassword(
+    'Пароль надто простий. '
+    'Використайте щонайменше ${AuthValidators.minPasswordLength} символів',
+  ),
+  // Свідомо не уточнюємо, що саме невірно: це захищає від перебору адрес.
+  wrongCredentials('Невірна адреса або пароль'),
+  userDisabled('Цей акаунт вимкнено'),
+  tooManyRequests('Забагато спроб. Спробуйте пізніше'),
+  network('Немає з’єднання з мережею. Перевірте інтернет'),
+  notSignedIn('Потрібно увійти в акаунт'),
+  unknown('Сталася помилка. Спробуйте ще раз');
+
+  const AuthFailure(this.message);
 
   /// Повідомлення для користувача українською мовою.
-  String get message {
-    switch (this) {
-      case AuthFailure.emailAlreadyInUse:
-        return 'Акаунт з такою адресою вже існує';
-      case AuthFailure.invalidEmail:
-        return 'Некоректна адреса електронної пошти';
-      case AuthFailure.weakPassword:
-        return 'Пароль надто простий. Використайте щонайменше 8 символів';
-      case AuthFailure.wrongCredentials:
-        // Свідомо не уточнюємо, що саме невірно: це захищає від перебору адрес.
-        return 'Невірна адреса або пароль';
-      case AuthFailure.userDisabled:
-        return 'Цей акаунт вимкнено';
-      case AuthFailure.tooManyRequests:
-        return 'Забагато спроб. Спробуйте пізніше';
-      case AuthFailure.network:
-        return 'Немає з’єднання з мережею. Перевірте інтернет';
-      case AuthFailure.notSignedIn:
-        return 'Потрібно увійти в акаунт';
-      case AuthFailure.unknown:
-        return 'Сталася помилка. Спробуйте ще раз';
-    }
-  }
+  final String message;
 }
 
 /// Помилка автентифікації, яку може показати інтерфейс.

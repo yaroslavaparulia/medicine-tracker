@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_sizes.dart';
+import '../../../core/navigation.dart';
+import '../../../widgets/auth_email_field.dart';
+import '../../../widgets/auth_error_text.dart';
+import '../../../widgets/loading_filled_button.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_validators.dart';
 import 'auth_action_state.dart';
@@ -18,6 +23,9 @@ class RegistrationScreen extends StatefulWidget {
 
 class _RegistrationScreenState extends State<RegistrationScreen>
     with AuthActionState<RegistrationScreen> {
+  static const String _consentRequiredMessage =
+      'Для реєстрації потрібна згода на обробку даних';
+
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -49,106 +57,89 @@ class _RegistrationScreenState extends State<RegistrationScreen>
       ),
     );
     if (!success || !mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => RoleSelectionScreen(repository: widget.repository),
+    replaceScreen(context, RoleSelectionScreen(repository: widget.repository));
+  }
+
+  void _openLogin() {
+    replaceScreen(context, LoginScreen(repository: widget.repository));
+  }
+
+  Widget _passwordField() {
+    return TextFormField(
+      controller: _passwordController,
+      obscureText: true,
+      textInputAction: TextInputAction.next,
+      autofillHints: const [AutofillHints.newPassword],
+      decoration: const InputDecoration(
+        labelText: 'Пароль',
+        helperText: 'Щонайменше ${AuthValidators.minPasswordLength} символів',
+      ),
+      validator: AuthValidators.password,
+    );
+  }
+
+  Widget _confirmField() {
+    return TextFormField(
+      controller: _confirmController,
+      obscureText: true,
+      textInputAction: TextInputAction.done,
+      autofillHints: const [AutofillHints.newPassword],
+      decoration: const InputDecoration(labelText: 'Повторіть пароль'),
+      validator: (value) => AuthValidators.confirmPassword(
+        value,
+        _passwordController.text,
       ),
     );
   }
 
-  void _openLogin() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => LoginScreen(repository: widget.repository),
+  Widget _consentCheckbox() {
+    return CheckboxListTile(
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: _consent,
+      onChanged: (value) => setState(() {
+        _consent = value ?? false;
+        _showConsentError = false;
+      }),
+      title: const Text(
+        'Я погоджуюсь на обробку моїх персональних даних, '
+            'зокрема даних про стан здоров’я',
       ),
     );
+  }
+
+  Widget _consentError() {
+    return AuthErrorText(_showConsentError ? _consentRequiredMessage : null);
   }
 
   @override
   Widget build(BuildContext context) {
-    final errorColor = Theme.of(context).colorScheme.error;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Реєстрація')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSizes.screenPadding),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'Електронна пошта'),
-                  validator: AuthValidators.email,
+                AuthEmailField(controller: _emailController),
+                const SizedBox(height: AppSizes.fieldGap),
+                _passwordField(),
+                const SizedBox(height: AppSizes.fieldGap),
+                _confirmField(),
+                const SizedBox(height: AppSizes.fieldGap),
+                _consentCheckbox(),
+                _consentError(),
+                AuthErrorText(errorMessage),
+                const SizedBox(height: AppSizes.smallGap),
+                LoadingFilledButton(
+                  label: 'Зареєструватися',
+                  isLoading: isLoading,
+                  onPressed: _submit,
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.newPassword],
-                  decoration: const InputDecoration(
-                    labelText: 'Пароль',
-                    helperText: 'Щонайменше 8 символів',
-                  ),
-                  validator: AuthValidators.password,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _confirmController,
-                  obscureText: true,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.newPassword],
-                  decoration: const InputDecoration(labelText: 'Повторіть пароль'),
-                  validator: (value) => AuthValidators.confirmPassword(
-                    value,
-                    _passwordController.text,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: _consent,
-                  onChanged: (value) => setState(() {
-                    _consent = value ?? false;
-                    _showConsentError = false;
-                  }),
-                  title: const Text(
-                    'Я погоджуюсь на обробку моїх персональних даних, '
-                        'зокрема даних про стан здоров’я',
-                  ),
-                ),
-                if (_showConsentError)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      'Для реєстрації потрібна згода на обробку даних',
-                      style: TextStyle(color: errorColor),
-                    ),
-                  ),
-                if (errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(errorMessage!, style: TextStyle(color: errorColor)),
-                  ),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: isLoading ? null : _submit,
-                  child: isLoading
-                      ? const SizedBox(
-                    height: 24,
-                    width: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                      : const Text('Зареєструватися'),
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSizes.smallGap),
                 TextButton(
                   onPressed: isLoading ? null : _openLogin,
                   child: const Text('Уже є акаунт? Увійти'),

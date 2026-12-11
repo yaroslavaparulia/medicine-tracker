@@ -1,10 +1,11 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import './features/auth/data/auth_repository.dart';
-import './features/auth/data/firebase_auth_repository.dart';
-import './features/auth/presentation/login_screen.dart';
-import './firebase_options.dart'; // створюється командою `flutterfire configure`
+import 'core/app_sizes.dart';
+import 'features/auth/data/auth_repository.dart';
+import 'features/auth/data/firebase_auth_repository.dart';
+import 'features/auth/presentation/login_screen.dart';
+import 'firebase_options.dart'; // створюється командою `flutterfire configure`
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,16 +28,16 @@ class MedicineTrackerApp extends StatelessWidget {
         colorSchemeSeed: Colors.teal,
         // Крупні елементи для літніх користувачів (NFR: ≥ 18 sp, ≥ 48 dp).
         textTheme: const TextTheme(
-          bodyLarge: TextStyle(fontSize: 18),
-          bodyMedium: TextStyle(fontSize: 18),
+          bodyLarge: TextStyle(fontSize: AppSizes.bodyFont),
+          bodyMedium: TextStyle(fontSize: AppSizes.bodyFont),
         ),
         inputDecorationTheme: const InputDecorationTheme(
           border: OutlineInputBorder(),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(56),
-            textStyle: const TextStyle(fontSize: 18),
+            minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
+            textStyle: const TextStyle(fontSize: AppSizes.bodyFont),
           ),
         ),
       ),

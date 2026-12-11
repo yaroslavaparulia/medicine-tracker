@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_sizes.dart';
+import '../../../core/navigation.dart';
+import '../../../widgets/auth_error_text.dart';
 import '../../home/home_placeholder.dart';
 import '../data/auth_repository.dart';
 import '../domain/user_role.dart';
@@ -20,10 +23,38 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   Future<void> _selectRole(UserRole role) async {
     final success = await runAuthAction(() => widget.repository.setRole(role));
     if (!success || !mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => HomePlaceholder(role: role, repository: widget.repository),
-      ),
+    replaceScreen(
+      context,
+      HomePlaceholder(role: role, repository: widget.repository),
+    );
+  }
+
+  Widget _roleButtons() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final role in UserRole.values) ...[
+          _RoleButton(
+            role: role,
+            onPressed: isLoading ? null : () => _selectRole(role),
+          ),
+          const SizedBox(height: AppSizes.fieldGap),
+        ],
+      ],
+    );
+  }
+
+  Widget _status() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuthErrorText(errorMessage),
+        if (isLoading)
+          const Padding(
+            padding: EdgeInsets.only(top: AppSizes.fieldGap),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+      ],
     );
   }
 
@@ -33,38 +64,39 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       appBar: AppBar(title: const Text('Оберіть свою роль')),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSizes.screenPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final role in UserRole.values) ...[
-                FilledButton.tonal(
-                  onPressed: isLoading ? null : () => _selectRole(role),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Column(
-                      children: [
-                        Text(role.title, style: const TextStyle(fontSize: 20)),
-                        const SizedBox(height: 4),
-                        Text(role.description),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              if (errorMessage != null)
-                Text(
-                  errorMessage!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              if (isLoading)
-                const Padding(
-                  padding: EdgeInsets.only(top: 16),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
+              _roleButtons(),
+              _status(),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Велика кнопка вибору ролі з назвою та коротким описом.
+class _RoleButton extends StatelessWidget {
+  const _RoleButton({required this.role, required this.onPressed});
+
+  final UserRole role;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton.tonal(
+      onPressed: onPressed,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSizes.roleButtonPadding),
+        child: Column(
+          children: [
+            Text(role.title, style: const TextStyle(fontSize: AppSizes.titleFont)),
+            const SizedBox(height: AppSizes.tinyGap),
+            Text(role.description),
+          ],
         ),
       ),
     );

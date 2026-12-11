@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_sizes.dart';
+import '../../../core/navigation.dart';
+import '../../../widgets/auth_email_field.dart';
+import '../../../widgets/auth_error_text.dart';
+import '../../../widgets/loading_filled_button.dart';
 import '../../home/home_placeholder.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_validators.dart';
@@ -47,11 +52,11 @@ class _LoginScreenState extends State<LoginScreen>
     if (!success || !mounted) return;
 
     final selectedRole = role;
-    final Widget next = selectedRole == null
-        ? RoleSelectionScreen(repository: widget.repository)
-        : HomePlaceholder(role: selectedRole, repository: widget.repository);
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => next),
+    replaceScreen(
+      context,
+      selectedRole == null
+          ? RoleSelectionScreen(repository: widget.repository)
+          : HomePlaceholder(role: selectedRole, repository: widget.repository),
     );
   }
 
@@ -87,10 +92,23 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _openRegistration() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => RegistrationScreen(repository: widget.repository),
-      ),
+    replaceScreen(context, RegistrationScreen(repository: widget.repository));
+  }
+
+  Widget _passwordField() {
+    return TextFormField(
+      controller: _passwordController,
+      obscureText: true,
+      textInputAction: TextInputAction.done,
+      autofillHints: const [AutofillHints.password],
+      onFieldSubmitted: (_) {
+        if (!isLoading) {
+          _signIn();
+        }
+      },
+      decoration: const InputDecoration(labelText: 'Пароль'),
+      validator: (value) =>
+          (value == null || value.isEmpty) ? 'Введіть пароль' : null,
     );
   }
 
@@ -100,55 +118,23 @@ class _LoginScreenState extends State<LoginScreen>
       appBar: AppBar(title: const Text('Вхід')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSizes.screenPadding),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'Електронна пошта'),
-                  validator: AuthValidators.email,
+                AuthEmailField(controller: _emailController),
+                const SizedBox(height: AppSizes.fieldGap),
+                _passwordField(),
+                const SizedBox(height: AppSizes.fieldGap),
+                AuthErrorText(errorMessage),
+                LoadingFilledButton(
+                  label: 'Увійти',
+                  isLoading: isLoading,
+                  onPressed: _signIn,
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.password],
-                  onFieldSubmitted: (_) {
-                    if (!isLoading) {
-                      _signIn();
-                    }
-                  },
-                  decoration: const InputDecoration(labelText: 'Пароль'),
-                  validator: (value) =>
-                  (value == null || value.isEmpty) ? 'Введіть пароль' : null,
-                ),
-                const SizedBox(height: 16),
-                if (errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      errorMessage!,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
-                    ),
-                  ),
-                FilledButton(
-                  onPressed: isLoading ? null : _signIn,
-                  child: isLoading
-                      ? const SizedBox(
-                    height: 24,
-                    width: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                      : const Text('Увійти'),
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSizes.smallGap),
                 TextButton(
                   onPressed: isLoading ? null : _resetPassword,
                   child: const Text('Забули пароль?'),
