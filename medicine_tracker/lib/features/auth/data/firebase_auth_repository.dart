@@ -26,8 +26,8 @@ const Map<String, AuthFailure> _firebaseErrorCodes = {
 /// Профіль користувача зберігається в документі `users/{uid}`.
 class FirebaseAuthRepository implements AuthRepository {
   FirebaseAuthRepository({FirebaseAuth? auth, FirebaseFirestore? firestore})
-      : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance;
+    : _auth = auth ?? FirebaseAuth.instance,
+      _firestore = firestore ?? FirebaseFirestore.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
@@ -72,7 +72,7 @@ class FirebaseAuthRepository implements AuthRepository {
 
   Future<User> _createAccount(String email, String password) async {
     final credential = await _guard(
-          () => _auth.createUserWithEmailAndPassword(
+      () => _auth.createUserWithEmailAndPassword(
         email: email.trim(),
         password: password,
       ),
@@ -86,7 +86,7 @@ class FirebaseAuthRepository implements AuthRepository {
 
   Future<void> _createUserProfile(User user) {
     return _guard(
-          () => _userDoc(user.uid).set({
+      () => _userDoc(user.uid).set({
         'email': user.email,
         'role': null,
         'consentAcceptedAt': FieldValue.serverTimestamp(),
@@ -98,7 +98,7 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> signIn({required String email, required String password}) {
     return _guard(
-          () => _auth.signInWithEmailAndPassword(
+      () => _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password,
       ),

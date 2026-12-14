@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_settings.dart';
 import '../../../core/app_sizes.dart';
 import '../../../core/navigation.dart';
 import '../../../widgets/auth_error_text.dart';
+import '../../family/data/family_invite_service.dart';
+import '../../health/data/health_repository.dart';
 import '../../home/home_placeholder.dart';
 import '../data/auth_repository.dart';
 import '../domain/user_role.dart';
@@ -10,9 +13,18 @@ import 'auth_action_state.dart';
 
 /// Екран вибору ролі, який відкривається після реєстрації.
 class RoleSelectionScreen extends StatefulWidget {
-  const RoleSelectionScreen({super.key, required this.repository});
+  const RoleSelectionScreen({
+    super.key,
+    required this.repository,
+    this.healthRepository,
+    this.settingsController,
+    this.inviteService,
+  });
 
   final AuthRepository repository;
+  final HealthRepository? healthRepository;
+  final AppSettingsController? settingsController;
+  final FamilyInviteService? inviteService;
 
   @override
   State<RoleSelectionScreen> createState() => _RoleSelectionScreenState();
@@ -25,7 +37,13 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     if (!success || !mounted) return;
     replaceScreen(
       context,
-      HomePlaceholder(role: role, repository: widget.repository),
+      HomePlaceholder(
+        role: role,
+        repository: widget.repository,
+        healthRepository: widget.healthRepository,
+        settingsController: widget.settingsController,
+        inviteService: widget.inviteService,
+      ),
     );
   }
 
@@ -67,10 +85,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           padding: const EdgeInsets.all(AppSizes.screenPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _roleButtons(),
-              _status(),
-            ],
+            children: [_roleButtons(), _status()],
           ),
         ),
       ),
@@ -90,10 +105,15 @@ class _RoleButton extends StatelessWidget {
     return FilledButton.tonal(
       onPressed: onPressed,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSizes.roleButtonPadding),
+        padding: const EdgeInsets.symmetric(
+          vertical: AppSizes.roleButtonPadding,
+        ),
         child: Column(
           children: [
-            Text(role.title, style: const TextStyle(fontSize: AppSizes.titleFont)),
+            Text(
+              role.title,
+              style: const TextStyle(fontSize: AppSizes.titleFont),
+            ),
             const SizedBox(height: AppSizes.tinyGap),
             Text(role.description),
           ],

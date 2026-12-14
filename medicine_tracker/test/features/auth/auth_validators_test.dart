@@ -46,7 +46,10 @@ void main() {
     });
 
     test('відхиляє різні та порожні паролі', () {
-      expect(AuthValidators.confirmPassword('secret124', 'secret123'), isNotNull);
+      expect(
+        AuthValidators.confirmPassword('secret124', 'secret123'),
+        isNotNull,
+      );
       expect(AuthValidators.confirmPassword('', 'secret123'), isNotNull);
       expect(AuthValidators.confirmPassword(null, 'secret123'), isNotNull);
     });

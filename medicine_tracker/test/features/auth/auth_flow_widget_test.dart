@@ -46,8 +46,9 @@ void main() {
   }
 
   group('LoginScreen', () {
-    testWidgets('should_show_validation_errors_when_form_is_empty',
-        (tester) async {
+    testWidgets('should_show_validation_errors_when_form_is_empty', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository();
       await tester.pumpWidget(app(LoginScreen(repository: repository)));
@@ -62,23 +63,26 @@ void main() {
       expect(repository.signInCalls, 0);
     });
 
-    testWidgets('should_open_role_selection_when_sign_in_succeeds_without_role',
-        (tester) async {
-      // Arrange
-      final repository = FakeAuthRepository();
-      await tester.pumpWidget(app(LoginScreen(repository: repository)));
-      await fillLogin(tester);
+    testWidgets(
+      'should_open_role_selection_when_sign_in_succeeds_without_role',
+      (tester) async {
+        // Arrange
+        final repository = FakeAuthRepository();
+        await tester.pumpWidget(app(LoginScreen(repository: repository)));
+        await fillLogin(tester);
 
-      // Act
-      await tapButton(tester, 'Увійти');
+        // Act
+        await tapButton(tester, 'Увійти');
 
-      // Assert
-      expect(find.text('Оберіть свою роль'), findsOneWidget);
-      expect(repository.signInCalls, 1);
-    });
+        // Assert
+        expect(find.text('Оберіть свою роль'), findsOneWidget);
+        expect(repository.signInCalls, 1);
+      },
+    );
 
-    testWidgets('should_open_home_when_sign_in_succeeds_and_role_is_known',
-        (tester) async {
+    testWidgets('should_open_home_when_sign_in_succeeds_and_role_is_known', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository()..storedRole = UserRole.caregiver;
       await tester.pumpWidget(app(LoginScreen(repository: repository)));
@@ -106,8 +110,9 @@ void main() {
       expect(find.text('Оберіть свою роль'), findsNothing);
     });
 
-    testWidgets('should_show_loading_indicator_when_sign_in_is_pending',
-        (tester) async {
+    testWidgets('should_show_loading_indicator_when_sign_in_is_pending', (
+      tester,
+    ) async {
       // Arrange
       final repository = _GatedAuthRepository();
       await tester.pumpWidget(app(LoginScreen(repository: repository)));
@@ -128,8 +133,9 @@ void main() {
       expect(find.text('Оберіть свою роль'), findsOneWidget);
     });
 
-    testWidgets('should_show_snackbar_when_password_reset_succeeds',
-        (tester) async {
+    testWidgets('should_show_snackbar_when_password_reset_succeeds', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository();
       await tester.pumpWidget(app(LoginScreen(repository: repository)));
@@ -148,8 +154,9 @@ void main() {
       expect(find.textContaining('Якщо акаунт існує'), findsOneWidget);
     });
 
-    testWidgets('should_show_email_error_when_reset_email_is_invalid',
-        (tester) async {
+    testWidgets('should_show_email_error_when_reset_email_is_invalid', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository();
       await tester.pumpWidget(app(LoginScreen(repository: repository)));
@@ -164,29 +171,32 @@ void main() {
       expect(repository.resetCalls, 0);
     });
 
-    testWidgets('should_hide_account_existence_when_reset_returns_wrong_credentials',
-        (tester) async {
-      // Arrange
-      final repository = FakeAuthRepository()
-        ..resetFailure = AuthFailure.wrongCredentials;
-      await tester.pumpWidget(app(LoginScreen(repository: repository)));
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'unknown@example.com',
-      );
+    testWidgets(
+      'should_hide_account_existence_when_reset_returns_wrong_credentials',
+      (tester) async {
+        // Arrange
+        final repository = FakeAuthRepository()
+          ..resetFailure = AuthFailure.wrongCredentials;
+        await tester.pumpWidget(app(LoginScreen(repository: repository)));
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'unknown@example.com',
+        );
 
-      // Act
-      await tester.tap(find.text('Забули пароль?'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 700));
+        // Act
+        await tester.tap(find.text('Забули пароль?'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 700));
 
-      // Assert
-      expect(find.textContaining('Якщо акаунт існує'), findsOneWidget);
-      expect(find.text('Невірна адреса або пароль'), findsNothing);
-    });
+        // Assert
+        expect(find.textContaining('Якщо акаунт існує'), findsOneWidget);
+        expect(find.text('Невірна адреса або пароль'), findsNothing);
+      },
+    );
 
-    testWidgets('should_open_registration_when_create_account_is_pressed',
-        (tester) async {
+    testWidgets('should_open_registration_when_create_account_is_pressed', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository();
       await tester.pumpWidget(app(LoginScreen(repository: repository)));
@@ -201,8 +211,9 @@ void main() {
   });
 
   group('RegistrationScreen', () {
-    testWidgets('should_show_consent_error_when_consent_is_not_checked',
-        (tester) async {
+    testWidgets('should_show_consent_error_when_consent_is_not_checked', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository();
       await tester.pumpWidget(app(RegistrationScreen(repository: repository)));
@@ -233,8 +244,9 @@ void main() {
       expect(repository.registerCalls, 0);
     });
 
-    testWidgets('should_open_role_selection_when_registration_succeeds',
-        (tester) async {
+    testWidgets('should_open_role_selection_when_registration_succeeds', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository();
       await tester.pumpWidget(app(RegistrationScreen(repository: repository)));
@@ -251,8 +263,9 @@ void main() {
       expect(repository.lastConsent, isTrue);
     });
 
-    testWidgets('should_show_server_error_when_registration_fails',
-        (tester) async {
+    testWidgets('should_show_server_error_when_registration_fails', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository()
         ..registerFailure = AuthFailure.emailAlreadyInUse;
@@ -268,8 +281,9 @@ void main() {
       expect(find.text('Акаунт з такою адресою вже існує'), findsOneWidget);
     });
 
-    testWidgets('should_open_login_when_back_to_login_is_pressed',
-        (tester) async {
+    testWidgets('should_open_login_when_back_to_login_is_pressed', (
+      tester,
+    ) async {
       // Arrange
       final repository = FakeAuthRepository();
       await tester.pumpWidget(app(RegistrationScreen(repository: repository)));
@@ -287,9 +301,7 @@ void main() {
     testWidgets('should_open_home_when_role_is_selected', (tester) async {
       // Arrange
       final repository = FakeAuthRepository();
-      await tester.pumpWidget(
-        app(RoleSelectionScreen(repository: repository)),
-      );
+      await tester.pumpWidget(app(RoleSelectionScreen(repository: repository)));
 
       // Act
       await tapButton(tester, 'Літня людина');
@@ -302,10 +314,9 @@ void main() {
 
     testWidgets('should_show_error_when_role_save_fails', (tester) async {
       // Arrange
-      final repository = FakeAuthRepository()..roleFailure = AuthFailure.network;
-      await tester.pumpWidget(
-        app(RoleSelectionScreen(repository: repository)),
-      );
+      final repository = FakeAuthRepository()
+        ..roleFailure = AuthFailure.network;
+      await tester.pumpWidget(app(RoleSelectionScreen(repository: repository)));
 
       // Act
       await tapButton(tester, 'Родич / опікун');

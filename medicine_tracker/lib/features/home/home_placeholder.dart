@@ -1,42 +1,8 @@
-import 'package:flutter/material.dart';
+import 'home_screen.dart';
 
-import '../../core/navigation.dart';
-import '../auth/data/auth_repository.dart';
-import '../auth/domain/user_role.dart';
-import '../auth/presentation/login_screen.dart';
+export 'home_screen.dart';
 
-/// Тимчасовий головний екран. Замінюється реальним екраном у US-002.
-class HomePlaceholder extends StatelessWidget {
-  const HomePlaceholder({super.key, required this.role, required this.repository});
-
-  final UserRole role;
-  final AuthRepository repository;
-
-  Future<void> _signOut(BuildContext context) async {
-    await repository.signOut();
-    if (!context.mounted) return;
-    replaceScreen(context, LoginScreen(repository: repository));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Medicine Tracker'),
-        actions: [
-          IconButton(
-            tooltip: 'Вийти',
-            icon: const Icon(Icons.logout),
-            onPressed: () => _signOut(context),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Text(
-          'Ви увійшли як: ${role.title}',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-      ),
-    );
-  }
-}
+/// Збережене ім’я для сумісності з тестами й кодом ЛР №6–8.
+///
+/// Зараз це повноцінний головний екран, а не заглушка.
+typedef HomePlaceholder = HomeScreen;

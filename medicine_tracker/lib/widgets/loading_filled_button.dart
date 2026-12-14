@@ -24,7 +24,9 @@ class LoadingFilledButton extends StatelessWidget {
           ? const SizedBox(
               height: AppSizes.spinnerSize,
               width: AppSizes.spinnerSize,
-              child: CircularProgressIndicator(strokeWidth: AppSizes.spinnerStroke),
+              child: CircularProgressIndicator(
+                strokeWidth: AppSizes.spinnerStroke,
+              ),
             )
           : Text(label),
     );

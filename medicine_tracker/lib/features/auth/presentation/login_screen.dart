@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/app_settings.dart';
 import '../../../core/app_sizes.dart';
 import '../../../core/navigation.dart';
 import '../../../widgets/auth_email_field.dart';
 import '../../../widgets/auth_error_text.dart';
 import '../../../widgets/loading_filled_button.dart';
+import '../../family/data/family_invite_service.dart';
+import '../../health/data/health_repository.dart';
 import '../../home/home_placeholder.dart';
 import '../data/auth_repository.dart';
+import '../data/demo_auth_repository.dart';
 import '../domain/auth_validators.dart';
 import '../domain/user_role.dart';
 import 'auth_action_state.dart';
@@ -15,9 +19,18 @@ import 'role_selection_screen.dart';
 
 /// Екран входу з посиланням на відновлення пароля та реєстрацію.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.repository});
+  const LoginScreen({
+    super.key,
+    required this.repository,
+    this.healthRepository,
+    this.settingsController,
+    this.inviteService,
+  });
 
   final AuthRepository repository;
+  final HealthRepository? healthRepository;
+  final AppSettingsController? settingsController;
+  final FamilyInviteService? inviteService;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -55,8 +68,19 @@ class _LoginScreenState extends State<LoginScreen>
     replaceScreen(
       context,
       selectedRole == null
-          ? RoleSelectionScreen(repository: widget.repository)
-          : HomePlaceholder(role: selectedRole, repository: widget.repository),
+          ? RoleSelectionScreen(
+              repository: widget.repository,
+              healthRepository: widget.healthRepository,
+              settingsController: widget.settingsController,
+              inviteService: widget.inviteService,
+            )
+          : HomePlaceholder(
+              role: selectedRole,
+              repository: widget.repository,
+              healthRepository: widget.healthRepository,
+              settingsController: widget.settingsController,
+              inviteService: widget.inviteService,
+            ),
     );
   }
 
@@ -86,13 +110,23 @@ class _LoginScreenState extends State<LoginScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Якщо акаунт існує, на цю адресу надіслано лист із посиланням'),
+        content: Text(
+          'Якщо акаунт існує, на цю адресу надіслано лист із посиланням',
+        ),
       ),
     );
   }
 
   void _openRegistration() {
-    replaceScreen(context, RegistrationScreen(repository: widget.repository));
+    replaceScreen(
+      context,
+      RegistrationScreen(
+        repository: widget.repository,
+        healthRepository: widget.healthRepository,
+        settingsController: widget.settingsController,
+        inviteService: widget.inviteService,
+      ),
+    );
   }
 
   Widget _passwordField() {
@@ -124,6 +158,18 @@ class _LoginScreenState extends State<LoginScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.repository is DemoAuthRepository) ...[
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSizes.fieldGap),
+                      child: Text(
+                        'Демо-режим без Firebase. Увійдіть з будь-якою '
+                        'коректною поштою та паролем, потім оберіть роль.',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.fieldGap),
+                ],
                 AuthEmailField(controller: _emailController),
                 const SizedBox(height: AppSizes.fieldGap),
                 _passwordField(),

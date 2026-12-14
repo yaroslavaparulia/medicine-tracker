@@ -7,10 +7,7 @@ import 'package:medicine_tracker/widgets/loading_filled_button.dart';
 Widget _host(Widget child) {
   return MaterialApp(
     home: Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: child,
-      ),
+      body: Padding(padding: const EdgeInsets.all(16), child: child),
     ),
   );
 }
@@ -31,8 +28,9 @@ void main() {
   });
 
   group('LoadingFilledButton', () {
-    testWidgets('блокується та показує індикатор під час завантаження',
-        (tester) async {
+    testWidgets('блокується та показує індикатор під час завантаження', (
+      tester,
+    ) async {
       var pressed = 0;
       await tester.pumpWidget(
         _host(
@@ -49,8 +47,9 @@ void main() {
       expect(pressed, 0);
     });
 
-    testWidgets('показує підпис і реагує на натискання після завершення',
-        (tester) async {
+    testWidgets('показує підпис і реагує на натискання після завершення', (
+      tester,
+    ) async {
       var pressed = 0;
       await tester.pumpWidget(
         _host(
